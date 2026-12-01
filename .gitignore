@@ -1,1 +1,28 @@
 .venv/
+
+# Dataset (downloaded from Zenodo by the notebook)
+data/
+
+# Model weights live on the shared Google Drive folder only (too large for git);
+# artifacts/vocab and artifacts/preds are versioned.
+artifacts/weights/
+artifacts-debug/
+*.h5
+*.keras
+*.safetensors
+*.bin
+
+# Experiment tracking / framework outputs
+wandb/
+hf_runs/
+
+# Jupyter / Python
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+# LaTeX build outputs
+report/*.aux
+report/*.log
+report/*.out
+report/*.synctex.gz
