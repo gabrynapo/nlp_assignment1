@@ -220,25 +220,33 @@ Implementazione: la lemmatizzazione tocca solo nomi, verbi, aggettivi e avverbi,
 - Pesi salvati in **fp16** con `save_pretrained`, ~220 MB. Le probabilità salvate vengono calcolate con i pesi già arrotondati a fp16, quindi si riproducono esattamente dal checkpoint condiviso.
 - Stima dei tempi su T4: circa 6–10 minuti per seed.
 
-## Bonus (dopo i task obbligatori, nello stesso notebook in una sezione "Extensions")
+## Bonus — Sezione 7 "Extensions" del notebook
 
-1. **bert-base-uncased**: stesso `run_transformer(model_card=...)`, 3 seed. Delta rispetto a LEGAL-BERT per categoria.
-2. **Strategie di imbalance**: sul miglior BiLSTM, {nessuna + threshold tuning, `pos_weight`, oversampling ×k delle clausole positive} × 3 seed. Stessa architettura e stessa selezione del modello.
-3. **Law2Vec vs GloVe**:
-   - Download di `Law2Vec.100d.txt` da archive.org (in `artifacts/`) e caricamento con `KeyedVectors.load_word2vec_format`.
-   - Normalizzazione delle cifre in `D` **solo** per il lookup in Law2Vec.
-   - Report dell'OOV rate dei due modelli sul vocabolario e del delta di F1 (miglior BiLSTM, 3 seed).
-4. **Contesto del documento**:
-   - Per ogni clausola si prendono la precedente e la successiva dello stesso `document_ID` (l'ordine del CSV è quello del documento: va verificato).
-   - LEGAL-BERT riceve `tokenizer(text, text_pair=prev+" "+next, truncation="only_second")`, 3 seed.
-   - L'architettura non cambia, cambia solo l'input.
-5. Facoltativo: paired bootstrap sulla macro-F1 di test tra il miglior BiLSTM e LEGAL-BERT, e tra LEGAL-BERT e bert-base (slide 04 p40-41, NLP2604 cells 70-74).
+Ogni estensione cambia un solo fattore e riusa `run_lstm` / `run_transformer`, con 3 seed e lo stesso protocollo del Task 5. I nomi degli esperimenti (cartelle `preds/<run>`, gruppi W&B) sono indicati tra parentesi.
 
-Budget stimato su Colab:
-- run LSTM: pochi minuti ciascuno;
-- 9 run BERT: circa 1,5 h.
+1. **7.1 Strategie di imbalance**, sul miglior BiLSTM (`bilstm-stacked`):
+   - `no-weighting`: BCE semplice. Con soglia 0.5 è il modello senza mitigazione, con le soglie tunate è il threshold tuning da solo;
+   - `full-ratio`: `pos_weight = N⁻/N⁺` (30–210), per verificare che sia troppo aggressivo come sostiene il Task 2b;
+   - `oversampling`: BCE semplice; ogni clausola con etichette ripetuta `round(max_c √(N⁻_c/N⁺_c))` volte, cioè lo stesso peso del Task 2b applicato duplicando invece che nella loss.
+2. **7.2 Law2Vec vs GloVe** (`bilstm-stacked-law2vec`):
+   - download di `Law2Vec.100d.txt` da archive.org in `data/` (non versionato), con controllo MD5, e caricamento con `KeyedVectors.load_word2vec_format`;
+   - stesso vocabolario e stessi id del Task 3, cambia solo la matrice; lookup con le cifre normalizzate in `D`;
+   - i token solo di val/test che Law2Vec non sa rappresentare ricevono il vettore `<UNK>`;
+   - report: OOV dei due modelli (con e senza normalizzazione delle cifre), righe della matrice per origine, tasso di `<UNK>` su val/test.
+3. **7.3 bert-base-uncased** (`bert-base`): stesso `run_transformer`, stessi iperparametri. Delta per categoria rispetto a LEGAL-BERT e confronto dei tokenizer (subword per parola, split di termini legali).
+4. **7.4 Contesto del documento** (`legal-bert-context`):
+   - input `[CLS] clausola [SEP] fine della precedente [SEP] inizio della successiva [SEP]`, vicini solo dallo stesso `document_ID` (il notebook verifica che ogni documento sia un blocco contiguo di righe);
+   - 48 parole per vicino, contesto tagliato a 128 token (`CFG.max_context_bert`);
+   - la clausola è codificata esattamente come nella sezione 6: il contesto è tokenizzato a parte e aggiunto come secondo segmento. `truncation="only_second"` non si usa perché va in errore sulle clausole che da sole superano 256 token.
+5. **7.5 Riepilogo** di tutti i modelli e scelta del migliore sulla val macro-F1.
+6. **7.6 Paired bootstrap** sul test (10.000 ricampionamenti, macro-F1 mediata sui 3 seed, IC 95% e p-value a due code, correzione di Bonferroni) per 8 confronti: stacked vs baseline, le 3 strategie di imbalance, Law2Vec vs GloVe, LEGAL-BERT vs miglior BiLSTM, LEGAL-BERT vs bert-base, contesto vs senza contesto.
 
-Grazie a `get_or_train`, se Colab si disconnette si riparte dai run che mancano.
+Budget stimato su Colab (T4) per i run nuovi:
+- 12 run LSTM (imbalance e Law2Vec): pochi minuti ciascuno, l'oversampling un po' di più;
+- 3 run bert-base: come LEGAL-BERT;
+- 3 run con contesto: circa 2–3 volte LEGAL-BERT, perché le sequenze sono più lunghe.
+
+Se Colab si disconnette si riparte dai run che mancano.
 
 ## Task 7 e 8 — Error analysis e Report (**AI vietata: li fa lo studente**)
 
