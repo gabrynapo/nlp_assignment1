@@ -5,7 +5,7 @@ vessatorietà (`A`, `CH`, `CR`, `LTD`, `TER`) con:
 - BiLSTM e BiLSTM stacked su embedding GloVe (Keras);
 - LEGAL-BERT fine-tunato con HuggingFace `Trainer` (PyTorch).
 
-Il piano di lavoro completo è in [PLAN.md](PLAN.md).
+Il piano di lavoro completo è in [PLAN.md](PLAN.md). Lo stato di avanzamento (cosa è fatto, come, cosa manca) è in [ROADMAP.md](ROADMAP.md).
 
 ## Link
 
@@ -57,6 +57,7 @@ In locale si possono eseguire comodamente il preprocessing, l'analisi e la valut
 
 ```
 ├── PLAN.md                      # piano del progetto
+├── ROADMAP.md                   # stato di avanzamento, aggiornato a ogni modifica
 ├── Assignment1_solution.ipynb   # soluzione (unico deliverable di codice)
 ├── Assignment1-2627.ipynb       # traccia dell'assignment
 ├── requirements.txt
