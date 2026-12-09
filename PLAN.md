@@ -233,16 +233,20 @@ Ogni estensione cambia un solo fattore e riusa `run_lstm` / `run_transformer`, c
    - stesso vocabolario e stessi id del Task 3, cambia solo la matrice; lookup con le cifre normalizzate in `D`;
    - i token solo di val/test che Law2Vec non sa rappresentare ricevono il vettore `<UNK>`;
    - report: OOV dei due modelli (con e senza normalizzazione delle cifre), righe della matrice per origine, tasso di `<UNK>` su val/test.
-3. **7.3 bert-base-uncased** (`bert-base`): stesso `run_transformer`, stessi iperparametri. Delta per categoria rispetto a LEGAL-BERT e confronto dei tokenizer (subword per parola, split di termini legali).
-4. **7.4 Contesto del documento** (`legal-bert-context`):
+3. **7.3 Schedule del learning rate** (`bilstm-stacked-<variante>`), sul miglior BiLSTM:
+   - varianti: `constant-clip`, `plateau-loss`, `plateau-f1`, `cosine`, `plateau-loss-clip`, `cosine-clip` (ReduceLROnPlateau ×0.5 con pazienza 2 e minimo 1e-5, CosineDecay da 1e-3 a 1e-5 in 20 epoche, `clipnorm = 1.0`);
+   - parametri `lr_schedule` e `clipnorm` di `LSTMHyperparams`, gestiti da `run_lstm`;
+   - le varianti usano pazienza 5 invece di 3, quindi cambiano anche l'early stopping: il notebook lo dichiara e tiene il learning rate costante, perché nessuna variante è significativamente migliore.
+4. **7.4 bert-base-uncased** (`bert-base`): stesso `run_transformer`, stessi iperparametri. Delta per categoria rispetto a LEGAL-BERT e confronto dei tokenizer (subword per parola, split di termini legali).
+5. **7.5 Contesto del documento** (`legal-bert-context`):
    - input `[CLS] clausola [SEP] fine della precedente [SEP] inizio della successiva [SEP]`, vicini solo dallo stesso `document_ID` (il notebook verifica che ogni documento sia un blocco contiguo di righe);
    - 48 parole per vicino, contesto tagliato a 128 token (`CFG.max_context_bert`);
    - la clausola è codificata esattamente come nella sezione 6: il contesto è tokenizzato a parte e aggiunto come secondo segmento. `truncation="only_second"` non si usa perché va in errore sulle clausole che da sole superano 256 token.
-5. **7.5 Riepilogo** di tutti i modelli e scelta del migliore sulla val macro-F1.
-6. **7.6 Paired bootstrap** sul test (10.000 ricampionamenti, macro-F1 mediata sui 3 seed, IC 95% e p-value a due code, correzione di Bonferroni) per 8 confronti: stacked vs baseline, le 3 strategie di imbalance, Law2Vec vs GloVe, LEGAL-BERT vs miglior BiLSTM, LEGAL-BERT vs bert-base, contesto vs senza contesto.
+6. **7.6 Riepilogo** di tutti i modelli e scelta del migliore sulla val macro-F1.
+7. **7.7 Paired bootstrap** sul test (10.000 ricampionamenti, macro-F1 mediata sui 3 seed, IC 95% e p-value a due code, correzione di Bonferroni) per 14 confronti: stacked vs baseline, le 3 strategie di imbalance, Law2Vec vs GloVe, le 6 varianti di schedule, LEGAL-BERT vs miglior BiLSTM, LEGAL-BERT vs bert-base, contesto vs senza contesto.
 
 Budget stimato su Colab (T4) per i run nuovi:
-- 12 run LSTM (imbalance e Law2Vec): pochi minuti ciascuno, l'oversampling un po' di più;
+- 30 run LSTM (imbalance, Law2Vec e schedule): pochi minuti ciascuno, l'oversampling un po' di più;
 - 3 run bert-base: come LEGAL-BERT;
 - 3 run con contesto: circa 2–3 volte LEGAL-BERT, perché le sequenze sono più lunghe.
 

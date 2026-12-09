@@ -22,7 +22,8 @@ Legenda: ✅ fatto · 🔄 in corso · ⬜ da fare · 👤 a carico dello studen
 | 4 | BiLSTM baseline e stacked | 0.25 | ✅ |
 | 5 | Training e valutazione su 3 seed | 0.5 | ✅ |
 | 6 | LEGAL-BERT (HF Trainer) | 0.5 | ✅ |
-| Bonus | 7.1–7.6 Extensions + ablation sul learning rate | bonus | ✅ |
+| Bonus | 7.1–7.7 Extensions (schedule del learning rate in 7.3), con commenti | bonus | ✅ |
+| — | Esecuzione finale in `MODE="download"` e salvataggio degli output | — | ⬜ |
 | — | Sync delle predizioni in git | — | ⬜ |
 | — | Test in `MODE="download"` su un runtime nuovo | — | ✅ |
 | 7 | Error analysis | 1.0 | 👤 ⬜ |
@@ -105,22 +106,32 @@ Legenda: ✅ fatto · 🔄 in corso · ⬜ da fare · 👤 a carico dello studen
   - pesi salvati in fp16 safetensors.
 - **Risultati**: test 70.1 ± 1.7 (soglie tunate), 72.3 ± 1.5 a soglia 0.5.
 
-### Extensions (bonus) — 2026-12-01 e 2026-12-03 (`0e69425`, `6cb77b8`)
+### Extensions (bonus) — 2026-12-01, 2026-12-03, 2026-12-09 (`0e69425`, `6cb77b8`, riorganizzazione del 09/12)
+Risultati in macro-F1 sul test con soglie tunate; tutti i confronti hanno un commento ("Comments.") nel notebook.
 - **7.1 Strategie di imbalance**:
-  - `no-weighting` 61.6, `full-ratio` 43.6 e `oversampling` 58.8 (test, soglie tunate);
-  - `full-ratio` è significativamente peggiore.
-- **7.2 Law2Vec vs GloVe**: 55.8 contro 56.6, differenza non significativa. Il download di Law2Vec riprende da dove si era interrotto e ha il controllo MD5.
-- **7.3 bert-base-uncased**: 71.0 contro 70.1 di LEGAL-BERT, differenza non significativa.
-- **7.4 Contesto del documento**: 73.1 ± 0.5. Rispetto a LEGAL-BERT +2.9, con p = 0.053, quindi non significativo.
-- **7.5 Riepilogo** di tutti i modelli.
-- **7.6 Paired bootstrap**:
-  - 10.000 ricampionamenti, correzione di Bonferroni su 8 confronti;
+  - `no-weighting` 61.6, `full-ratio` 43.6 e `oversampling` 58.8, contro 56.6 del √ratio;
+  - `full-ratio` è significativamente peggiore; il √ratio non dà un vantaggio misurabile sul solo threshold tuning.
+- **7.2 Law2Vec vs GloVe**: 55.8 contro 56.6, differenza non significativa. Law2Vec copre peggio il vocabolario (3.1% dei token del train mancanti contro 1.1%). Il download di Law2Vec riprende da dove si era interrotto e ha il controllo MD5.
+- **7.3 Schedule del learning rate** (BiLSTM stacked), spostato dalla sezione 5 il 09/12:
+  - varianti: constant-clip, plateau-loss, plateau-f1, cosine, plateau-loss-clip, cosine-clip (pazienza 5 contro 3 del riferimento, dichiarato nel notebook);
+  - la migliore sul validation è cosine (60.2 contro 58.3), ma nessuna differenza è significativa: si tiene il learning rate costante.
+- **7.4 bert-base-uncased**: 71.0 contro 70.1 di LEGAL-BERT, differenza non significativa.
+- **7.5 Contesto del documento**: 73.1 ± 0.5. Rispetto a LEGAL-BERT +2.9, con p = 0.053, quindi non significativo; sul validation nessun guadagno.
+- **7.6 Riepilogo** di tutti i modelli: il migliore sul validation è LEGAL-BERT (68.5).
+- **7.7 Paired bootstrap**:
+  - 10.000 ricampionamenti, correzione di Bonferroni su 14 confronti (soglia 0.0036), compresi i 6 dello schedule;
   - significativi solo LEGAL-BERT vs BiLSTM (+13.5) e stacked vs `full-ratio` (+13.0).
-- **Ablation sullo schedule del learning rate** (BiLSTM stacked):
-  - varianti: constant-clip, plateau-loss, plateau-f1, cosine, plateau-loss-clip, cosine-clip;
-  - la migliore sul validation è cosine;
-  - nessuna differenza significativa contro lo stacked di base.
-- Notebook eseguito con i dati completi: 51 celle di codice, nessun errore.
+
+### Riorganizzazione della sezione 7 — 2026-12-09
+- **Cosa**: la sezione 7 è stata riordinata e completata; nessun run nuovo, nessun risultato cambiato.
+- **Come**:
+  - l'ablation sullo schedule (prima in fondo alla sezione 5) è diventata la 7.3; i suoi run hanno gli stessi nomi, quindi vengono ricaricati da Drive;
+  - la cella isolata con il suo bootstrap è stata eliminata: i 6 confronti sono ora nella tabella della 7.7;
+  - numerazione: bert-base 7.3 → 7.4, contesto 7.4 → 7.5, riepilogo 7.5 → 7.6, bootstrap 7.6 → 7.7;
+  - aggiunte le celle "Comments." sotto i risultati di ogni estensione;
+  - indice del notebook, tabella introduttiva della sezione 7, testo del Task 2b e del Task 4 allineati;
+  - default di `MODE` impostato davvero a `"download"` nel notebook versionato.
+- **Cosa manca**: le celle nuove o modificate (risultati della 7.3, 7.6, 7.7) non hanno output finché il notebook non viene rieseguito.
 
 ### Test "da collega" in `MODE="download"` — 2026-12-03
 - **Cosa**: il notebook gira fino in fondo in modalità download, senza training.
@@ -142,12 +153,9 @@ Legenda: ✅ fatto · 🔄 in corso · ⬜ da fare · 👤 a carico dello studen
   1. Eseguire la sezione 0 in locale con `A1_MODE=download`: `fetch_artifacts()` scarica `preds/` da Drive.
   2. Fare commit di `artifacts/preds/`.
 
-### ⬜ Allineare PLAN.md
-- Aggiungere l'ablation sullo schedule del learning rate, oggi assente dal PLAN.
-
-### ⬜ Pulizia finale del notebook
-- Verificare che non restino celle di test o commentate.
-- Sostituire il notebook locale con quello eseguito in download su Colab: File → Download .ipynb, poi commit.
+### ⬜ Esecuzione finale del notebook
+- Rieseguire tutto il notebook su Colab in `MODE="download"` (il default): rigenera gli output, comprese le celle della sezione 7 che oggi ne sono prive.
+- Sostituire il notebook locale con quello eseguito: File → Download .ipynb, poi commit.
 
 ### 👤 Task 7 — Error analysis (AI vietata)
 - **Materiale disponibile**:
@@ -184,3 +192,5 @@ Legenda: ✅ fatto · 🔄 in corso · ⬜ da fare · 👤 a carico dello studen
 | 2026-12-03 | — | ROADMAP: significato della sigla LSTM |
 | 2026-12-03 | — | ROADMAP: funzionamento di Adam e AdamW, learning rate adattivo rispetto agli scheduler |
 | 2026-12-03 | — | Test in `MODE="download"` su Colab superato (riferito dallo studente) |
+| 2026-12-09 | — | Sezione 7 riorganizzata: schedule del LR in 7.3, bootstrap unico in 7.7 (14 confronti), commenti a tutte le estensioni |
+| 2026-12-09 | — | Default di `MODE` a `"download"` nel notebook versionato; PLAN.md allineato |
