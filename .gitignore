@@ -3,9 +3,10 @@
 # Dataset (downloaded from Zenodo by the notebook)
 data/
 
-# Model weights live on the shared Google Drive folder only (too large for git);
-# artifacts/vocab and artifacts/preds are versioned.
+# Model weights and predictions live on the shared Google Drive folder only
+# (the weights are too large for git); only artifacts/vocab is versioned.
 artifacts/weights/
+artifacts/preds/
 artifacts-debug/
 *.h5
 *.keras

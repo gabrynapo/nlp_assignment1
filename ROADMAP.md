@@ -26,7 +26,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ to do · ⏸ on hold · 👤 student
 | Bonus | RoBERTa (7.4) and control variant `constant-p5` (7.3): trained and commented | bonus | ✅ |
 | — | Notebook fully executed and saved (`train` run of 09/12) | — | ✅ |
 | — | Optional: re-run in `MODE="download"`, without training logs in the outputs | — | ⬜ |
-| — | Sync of the predictions into git | — | ⏸ |
+| — | Predictions kept on Drive only, not versioned in git (decision of 09/12) | — | ✅ |
 | — | Test in `MODE="download"` on a new runtime | — | ✅ |
 | 7 | Error analysis | 1.0 | 👤 ⬜ |
 | 8 | PDF report (max 2 pages) | 1.0 | 👤 ⬜ |
@@ -155,17 +155,11 @@ Test macro-F1 with tuned thresholds; every comparison has a "Comments." cell in 
   - outcome reported by the student: "everything works".
 - **What is missing**:
   - the outputs of that run stayed on Colab: the versioned notebook has the outputs of the `train` run of 09/12;
-  - `artifacts/preds/` is still empty locally (see "Sync of the predictions into git").
+  - `artifacts/preds/` is not versioned: the predictions are downloaded from Drive (decision of 09/12).
 
 ---
 
 ## To do
-
-### ⏸ Sync of the predictions into git (on hold)
-- **Why**: `artifacts/preds/` is empty locally and not versioned, so whoever clones the repository does not have the data for the error analysis.
-- **How**:
-  1. Run Section 0 locally with `A1_MODE=download`: `fetch_artifacts()` downloads `preds/` from Drive.
-  2. Commit `artifacts/preds/`.
 
 ### ⬜ Optional: re-run in download mode
 - The versioned notebook is fully executed, but with the outputs of the `train` run: training logs in the cells of 7.3 and 7.4 and login messages from W&B and Drive.
@@ -174,7 +168,7 @@ Test macro-F1 with tuned thresholds; every comparison has a "Comments." cell in 
 
 ### 👤 Task 7 — Error analysis (AI not allowed)
 - **Available material**:
-  - `artifacts/preds/<run>/probs.npz` and `results.json` (thresholds, metrics, history);
+  - `artifacts/preds/<run>/probs.npz` and `results.json` (thresholds, metrics, history), downloaded from Drive by Section 0 (on Colab, or locally in `download` mode);
   - tables of Tasks 5 and 6;
   - learning curves on W&B.
 - **Planned content**:
@@ -216,3 +210,4 @@ Test macro-F1 with tuned thresholds; every comparison has a "Comments." cell in 
 | 2026-12-09 | — | Comments of 7.3, 7.4, 7.6 and 7.7 updated; executed notebook saved without the temporary `%env` cell |
 | 2026-12-09 | — | README translated into English (same content, plus the note on the "Cannot retrieve the public link" error) |
 | 2026-12-09 | — | PLAN.md and ROADMAP.md translated into English |
+| 2026-12-09 | — | Predictions kept on Drive only: README, PLAN, Paths table of the notebook and `.gitignore` updated |

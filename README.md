@@ -42,23 +42,14 @@ Indicative times on a T4 in `train` mode: a few minutes per BiLSTM run, about 10
 | 7 | Extensions (bonus): 7.1 imbalance strategies, 7.2 Law2Vec, 7.3 learning-rate schedule, 7.4 `bert-base-uncased` and `roberta-base`, 7.5 document context, 7.6 summary, 7.7 significance tests |
 | 8 | Error analysis |
 
-In total there are 17 experiments × 3 seeds = 51 runs, each stored in `artifacts/preds/<run>/` (and on Drive together with its weights).
+In total there are 17 experiments × 3 seeds = 51 runs. Each run is stored on Drive: its predictions in `preds/<run>/`, its weights in `weights/<run>/`.
 
 ## Artifacts: Drive and git
 
-- `artifacts/vocab/` and `artifacts/preds/` (vocabulary, probabilities, thresholds, metrics) are **versioned in git**: anyone who clones the repository gets all the results straight away.
-- `artifacts/weights/` is kept **on Drive only**, because the BERT checkpoints exceed GitHub's 100 MB file limit.
+- `artifacts/vocab/` (the vocabulary) is **versioned in git**.
+- `artifacts/preds/` (probabilities, thresholds, metrics and training history of every run) and `artifacts/weights/` (model weights) are kept **on Drive only**. The BERT checkpoints exceed GitHub's 100 MB file limit, and the predictions are downloaded automatically when they are needed.
 
-After a training run on Colab, the results are synchronised into git:
-
-```powershell
-$env:A1_MODE = "download"
-.venv\Scripts\jupyter nbconvert --to notebook --execute Assignment1_solution.ipynb --output-dir $env:TEMP
-git add artifacts
-git commit -m "Add results of the new training runs"
-```
-
-Running Section 0 of the notebook, which downloads the new predictions from Drive, is enough: opening the notebook and running only that section is equivalent to the command above.
+Section 0 of the notebook downloads from Drive the predictions that are missing locally (and the weights too, with `FETCH_WEIGHTS = True`), so every table can be reproduced without training. To work on the predictions outside Colab, for example for the error analysis, run Section 0 locally in `download` mode: they are saved in `artifacts/preds/<run>/`, which git ignores.
 
 ## Local environment (CPU)
 
@@ -79,6 +70,6 @@ Locally, the preprocessing, the analysis and the evaluation run comfortably in `
 ├── Assignment1-2627.ipynb       # assignment text
 ├── requirements.txt
 ├── data/                        # ToS-100 CSV files (downloaded by the notebook, not versioned)
-├── artifacts/                   # vocab/ and preds/ in git, weights/ on Drive only
+├── artifacts/                   # vocab/ in git; preds/ and weights/ on Drive only
 └── report/                      # PDF report
 ```

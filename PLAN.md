@@ -71,7 +71,7 @@ Assignment 1/
 ├── data/                        # ignored by git, downloaded from Zenodo if missing
 ├── artifacts/                   # mirrors the shared Drive folder
 │   ├── vocab/                   #   vocab.json                                   (in git)
-│   ├── preds/<run_name>/        #   probs.npz (val/test), results.json (config, history, thresholds, metrics) (in git)
+│   ├── preds/<run_name>/        #   probs.npz (val/test), results.json (config, history, thresholds, metrics) (Drive only)
 │   └── weights/<run_name>/      #   Keras: model.weights.h5 | HF: config.json + model.safetensors (Drive only)
 └── report/                      # LaTeX of the report (written by the students)
 ```
@@ -98,9 +98,9 @@ The notebook is **single and self-contained**: it is the deliverable and must ru
 1. All the artifacts live in a local `artifacts/` folder (`/content/artifacts` on Colab), with the same structure as the Drive folder.
 2. `save_run(run_name, ...)` writes the weights, the validation and test probabilities, the thresholds, the metrics and the history. Then `push_to_drive(...)` uploads the `weights/<run>` and `preds/<run>` folders to Drive.
 3. A run is **complete** when `preds/<run>/results.json` exists. At start-up `fetch_artifacts()` downloads the missing predictions and vocabulary from Drive, so in `MODE="train"` a new runtime skips the runs already done and resumes from the missing ones.
-4. **Git**: `artifacts/vocab/` and `artifacts/preds/` are versioned (a few MB), `artifacts/weights/` is not (the BERT checkpoints exceed GitHub's 100 MB file limit).
-   - **Sync after training**: locally, run Section 0 in `MODE="download"`, which downloads the new predictions, then commit `artifacts/`.
-   - Anyone cloning the repository has the tables and the error analysis straight away. The weights are downloaded with `FETCH_WEIGHTS=True` only when needed.
+4. **Git**: only `artifacts/vocab/` is versioned. `artifacts/preds/` and `artifacts/weights/` stay on Drive (decision of 09/12): the BERT checkpoints exceed GitHub's 100 MB file limit, and the predictions are downloaded by Section 0 whenever the notebook runs.
+   - To work on the predictions locally, run Section 0 in `MODE="download"`: they are saved in `artifacts/preds/`, which git ignores.
+   - The weights are downloaded with `FETCH_WEIGHTS=True` only when needed.
 5. gdown and Drive limits:
    - one subfolder per run;
    - large files trigger Drive's virus-scan warning, which gdown handles;
@@ -256,7 +256,7 @@ If Colab disconnects, training resumes from the missing runs.
 ## Tasks 7 and 8 — Error analysis and report (**AI not allowed: done by the students**)
 
 Claude does **not** write code, text or analysis for these tasks. The hand-over to the students includes:
-- `artifacts/preds/<run>/probs.npz` and `results.json` (thresholds, metrics, history) for every run;
+- `artifacts/preds/<run>/probs.npz` and `results.json` (thresholds, metrics, history) for every run, downloaded from Drive by Section 0;
 - the tables of Tasks 5 and 6;
 - the learning curves, available on W&B and in `results.json`.
 
@@ -274,7 +274,7 @@ In order of delivery, the students' tasks are:
 4. Task 3: vocabulary, embedding matrix, OOV report.
 5. Tasks 4 and 5: Keras models, `MacroF1Callback`, `run_lstm`, `get_or_train` and `save_run`, tables.
 6. Task 6: `run_transformer` and `WeightedLossTrainer`.
-7. First full run on Colab in `MODE="train"`. Then local sync of the predictions and commit to git.
+7. First full run on Colab in `MODE="train"`; the predictions stay on Drive.
 8. Bonus 1→4.
 9. Final clean-up of the notebook: no test cells, outputs re-generated in download mode.
 
