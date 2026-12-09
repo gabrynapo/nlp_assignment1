@@ -1,55 +1,55 @@
 # NLP Assignment 1 — Unfair Clause Detection (ToS-100)
 
-Classificazione **multi-label** di clausole di Terms of Service in 5 categorie di
-vessatorietà (`A`, `CH`, `CR`, `LTD`, `TER`) con:
-- BiLSTM e BiLSTM stacked su embedding GloVe (Keras);
-- LEGAL-BERT fine-tunato con HuggingFace `Trainer` (PyTorch).
+**Multi-label** classification of Terms of Service clauses into 5 unfairness categories
+(`A`, `CH`, `CR`, `LTD`, `TER`) with:
+- a BiLSTM and a stacked BiLSTM on GloVe embeddings (Keras);
+- LEGAL-BERT fine-tuned with the HuggingFace `Trainer` (PyTorch).
 
-Il piano di lavoro completo è in [PLAN.md](PLAN.md). Lo stato di avanzamento (cosa è fatto, come, cosa manca) è in [ROADMAP.md](ROADMAP.md).
+The full work plan is in [PLAN.md](PLAN.md). The progress log (what is done, how, what is missing) is in [ROADMAP.md](ROADMAP.md).
 
-## Link
+## Links
 
-| Cosa | Link |
+| What | Link |
 |---|---|
-| Pesi e artifacts (cartella Google Drive, scaricata con gdown) | https://drive.google.com/drive/folders/1uTaigySbBi1EItQV4d-wyDc04Hiay4fb |
-| Progetto Weights & Biases | https://wandb.ai/ielofrancescogiuseppe-universit-di-bologna/Assignment1_NLP |
-| Dataset ToS-100 (Zenodo) | https://doi.org/10.5281/zenodo.22691656 |
+| Weights and artifacts (Google Drive folder, downloaded with gdown) | https://drive.google.com/drive/folders/1uTaigySbBi1EItQV4d-wyDc04Hiay4fb |
+| Weights & Biases project | https://wandb.ai/ielofrancescogiuseppe-universit-di-bologna/Assignment1_NLP |
+| ToS-100 dataset (Zenodo) | https://doi.org/10.5281/zenodo.22691656 |
 
-## Eseguire su Google Colab
+## Running on Google Colab
 
-1. Apri `Assignment1_solution.ipynb` in Colab e seleziona un runtime con **GPU T4**.
-2. Scegli la modalità. Il default è `download`; per allenare, aggiungi in cima al notebook una cella temporanea `%env A1_MODE=train` (o modifica `MODE` nella cella di configurazione) e toglila prima di salvare:
-   - `MODE = "download"`: scarica con gdown le predizioni salvate e riproduce tutte le tabelle **senza allenare niente**. È la modalità da usare per i colleghi. Con `FETCH_WEIGHTS = True` scarica anche i pesi dei modelli.
-   - `MODE = "train"`: allena **solo i run che non esistono ancora** e carica ogni run nella cartella Drive condivisa appena finisce. Se Colab si disconnette, basta rilanciare il notebook.
-3. Solo in modalità `train` servono:
-   - un secret Colab `WANDB_API_KEY`, impostato dal pannello 🔑 "Secrets";
-   - un account Google **editor** della cartella Drive condivisa. All'avvio il notebook chiede una volta l'autorizzazione e scrive direttamente nella cartella del link: niente mount e niente scorciatoie.
+1. Open `Assignment1_solution.ipynb` in Colab and select a **T4 GPU** runtime.
+2. Choose the run mode. The default is `download`; to train, add a temporary first cell `%env A1_MODE=train` (or change `MODE` in the configuration cell) and remove it before saving:
+   - `MODE = "download"`: downloads the stored predictions with gdown and reproduces every table **without training anything**. This is the mode for colleagues and reviewers. With `FETCH_WEIGHTS = True` it also downloads the model weights.
+   - `MODE = "train"`: trains **only the runs that do not exist yet** and uploads each run to the shared Drive folder as soon as it finishes. If Colab disconnects, simply run the notebook again.
+3. Only `train` mode requires:
+   - a Colab secret `WANDB_API_KEY`, set from the 🔑 "Secrets" panel with notebook access enabled;
+   - a Google account with **editor** access to the shared Drive folder. At start-up the notebook asks for authorization once and writes directly into the linked folder: no mount and no shortcuts.
 
-Se gdown fallisce con *"Too many users have viewed or downloaded this file recently"*, Google Drive ha raggiunto il limite di download: si riprova dopo qualche ora.
+If gdown fails with *"Too many users have viewed or downloaded this file recently"*, the Google Drive download quota is exhausted: retry after a few hours. If it fails with *"Cannot retrieve the public link of the file"* on a file that downloads fine from the browser, Google is throttling the Colab machine: disconnect and delete the runtime, then run the notebook again.
 
-La sezione 7.2 scarica Law2Vec (186 MB) da archive.org, anche in modalità `download`: è la parte più lenta dell'esecuzione. archive.org è spesso lento o risponde con errori; il download riprende da dove si era interrotto (fino a 8 tentativi) e il file resta in `data/`, quindi sulla stessa macchina si scarica una volta sola.
+Section 7.2 downloads Law2Vec (186 MB) from archive.org, in `download` mode too: it is the slowest part of a run. archive.org is often slow or returns errors; the download resumes where it stopped (up to 8 attempts) and the file is kept in `data/`, so on the same machine it is downloaded only once.
 
-Tempi indicativi su T4 in modalità `train`: pochi minuti per un run BiLSTM, circa 10 minuti per un run transformer, 2–3 volte tanto con il contesto del documento.
+Indicative times on a T4 in `train` mode: a few minutes per BiLSTM run, about 10 minutes per transformer run, 2–3 times as long with the document context.
 
-## Contenuto del notebook
+## Notebook contents
 
-| Sezione | Contenuto |
+| Section | Content |
 |---|---|
-| 0 | Setup: configurazione, modalità, W&B, Drive |
-| 1–3 | Corpus, cleaning, analisi delle etichette, GloVe e OOV |
-| 4–5 | BiLSTM baseline e stacked, training e valutazione su 3 seed |
-| 6 | LEGAL-BERT con HuggingFace `Trainer` |
-| 7 | Estensioni (bonus): 7.1 strategie di imbalance, 7.2 Law2Vec, 7.3 schedule del learning rate, 7.4 `bert-base-uncased` e `roberta-base`, 7.5 contesto del documento, 7.6 riepilogo, 7.7 test di significatività |
+| 0 | Setup: configuration, run mode, W&B, Drive |
+| 1–3 | Corpus, cleaning, label analysis, GloVe and OOV |
+| 4–5 | Baseline and stacked BiLSTM, training and evaluation over 3 seeds |
+| 6 | LEGAL-BERT with the HuggingFace `Trainer` |
+| 7 | Extensions (bonus): 7.1 imbalance strategies, 7.2 Law2Vec, 7.3 learning-rate schedule, 7.4 `bert-base-uncased` and `roberta-base`, 7.5 document context, 7.6 summary, 7.7 significance tests |
 | 8 | Error analysis |
 
-In tutto sono 17 esperimenti × 3 seed = 51 run, ciascuno salvato in `artifacts/preds/<run>/` (e su Drive con i pesi).
+In total there are 17 experiments × 3 seeds = 51 runs, each stored in `artifacts/preds/<run>/` (and on Drive together with its weights).
 
-## Artifacts: Drive e git
+## Artifacts: Drive and git
 
-- `artifacts/vocab/` e `artifacts/preds/` (vocabolario, probabilità, soglie, metriche) sono **versionati in git**: chi clona la repo ha subito tutti i risultati.
-- `artifacts/weights/` sta **solo su Drive**, perché i checkpoint BERT superano il limite di 100 MB per file di GitHub.
+- `artifacts/vocab/` and `artifacts/preds/` (vocabulary, probabilities, thresholds, metrics) are **versioned in git**: anyone who clones the repository gets all the results straight away.
+- `artifacts/weights/` is kept **on Drive only**, because the BERT checkpoints exceed GitHub's 100 MB file limit.
 
-Dopo un training su Colab si sincronizzano i risultati in git:
+After a training run on Colab, the results are synchronised into git:
 
 ```powershell
 $env:A1_MODE = "download"
@@ -58,9 +58,9 @@ git add artifacts
 git commit -m "Add results of the new training runs"
 ```
 
-Basta eseguire la sezione 0 del notebook, che scarica da Drive le predizioni nuove. Aprire il notebook ed eseguire solo quella sezione equivale al comando sopra.
+Running Section 0 of the notebook, which downloads the new predictions from Drive, is enough: opening the notebook and running only that section is equivalent to the command above.
 
-## Ambiente locale (CPU)
+## Local environment (CPU)
 
 ```powershell
 python -m venv .venv
@@ -68,17 +68,17 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-In locale si possono eseguire comodamente il preprocessing, l'analisi e la valutazione in modalità `download`. Il training di LEGAL-BERT su CPU non è praticabile.
+Locally, the preprocessing, the analysis and the evaluation run comfortably in `download` mode. Fine-tuning LEGAL-BERT on a CPU is not practical.
 
-## Struttura
+## Structure
 
 ```
-├── PLAN.md                      # piano del progetto
-├── ROADMAP.md                   # stato di avanzamento, aggiornato a ogni modifica
-├── Assignment1_solution.ipynb   # soluzione (unico deliverable di codice)
-├── Assignment1-2627.ipynb       # traccia dell'assignment
+├── PLAN.md                      # project plan
+├── ROADMAP.md                   # progress log, updated at every change
+├── Assignment1_solution.ipynb   # solution (the only code deliverable)
+├── Assignment1-2627.ipynb       # assignment text
 ├── requirements.txt
-├── data/                        # CSV ToS-100 (scaricati dal notebook, non versionati)
-├── artifacts/                   # vocab/ e preds/ in git, weights/ solo su Drive
-└── report/                      # report PDF
+├── data/                        # ToS-100 CSV files (downloaded by the notebook, not versioned)
+├── artifacts/                   # vocab/ and preds/ in git, weights/ on Drive only
+└── report/                      # PDF report
 ```

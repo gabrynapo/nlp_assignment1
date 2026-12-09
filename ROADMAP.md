@@ -1,217 +1,218 @@
 # ROADMAP — Assignment 1: Unfair Clause Detection
 
-Questo file è il registro dell'avanzamento e va aggiornato **a ogni modifica** del progetto. Per ogni voce:
-- **cosa** è stato fatto;
-- **come** (file, funzioni, scelte);
-- **cosa manca**.
+This file is the progress log and must be updated **at every change** to the project. For each entry:
+- **what** was done;
+- **how** (files, functions, choices);
+- **what is missing**.
 
-Il piano di progetto (decisioni e motivazioni) è in [PLAN.md](PLAN.md); questo file tiene solo lo stato.
+The project plan (decisions and rationale) is in [PLAN.md](PLAN.md); this file only tracks the state.
 
-Legenda: ✅ fatto · 🔄 in corso · ⬜ da fare · ⏸ in pausa · 👤 a carico dello studente (AI vietata)
+Legend: ✅ done · 🔄 in progress · ⬜ to do · ⏸ on hold · 👤 students only (AI not allowed)
 
 ---
 
-## Stato sintetico
+## Summary
 
-| # | Task | Punti | Stato |
+| # | Task | Points | Status |
 |---|---|---|---|
-| 0 | Setup (config, MODE, Drive, W&B, seed) | — | ✅ |
+| 0 | Setup (config, MODE, Drive, W&B, seeds) | — | ✅ |
 | 1 | Corpus | 0.25 | ✅ |
-| 2 | Cleaning e analisi delle etichette | 0.25 | ✅ |
-| 3 | GloVe e OOV | 0.25 | ✅ |
-| 4 | BiLSTM baseline e stacked | 0.25 | ✅ |
-| 5 | Training e valutazione su 3 seed | 0.5 | ✅ |
+| 2 | Cleaning and label analysis | 0.25 | ✅ |
+| 3 | GloVe and OOV | 0.25 | ✅ |
+| 4 | Baseline and stacked BiLSTM | 0.25 | ✅ |
+| 5 | Training and evaluation over 3 seeds | 0.5 | ✅ |
 | 6 | LEGAL-BERT (HF Trainer) | 0.5 | ✅ |
-| Bonus | 7.1–7.7 Extensions (schedule del learning rate in 7.3), con commenti | bonus | ✅ |
-| Bonus | RoBERTa (7.4) e variante di controllo `constant-p5` (7.3): codice pronto, 6 run da allenare, poi commenti | bonus | 🔄 |
-| — | Esecuzione finale in `MODE="download"` e salvataggio degli output | — | ⬜ |
-| — | Sync delle predizioni in git | — | ⏸ |
-| — | Test in `MODE="download"` su un runtime nuovo | — | ✅ |
+| Bonus | 7.1–7.7 Extensions (learning-rate schedule in 7.3), with comments | bonus | ✅ |
+| Bonus | RoBERTa (7.4) and control variant `constant-p5` (7.3): trained and commented | bonus | ✅ |
+| — | Notebook fully executed and saved (`train` run of 09/12) | — | ✅ |
+| — | Optional: re-run in `MODE="download"`, without training logs in the outputs | — | ⬜ |
+| — | Sync of the predictions into git | — | ⏸ |
+| — | Test in `MODE="download"` on a new runtime | — | ✅ |
 | 7 | Error analysis | 1.0 | 👤 ⬜ |
-| 8 | Report PDF (max 2 pagine) | 1.0 | 👤 ⬜ |
+| 8 | PDF report (max 2 pages) | 1.0 | 👤 ⬜ |
 
 ---
 
-## Fatto
+## Done
 
-### Setup della repo — 2026-12-01 (`99e0874`, `9d9cb53`)
-- **Cosa**: è stata creata la struttura della repo.
-- **Come**:
-  - `.gitignore` esclude `data/`, `artifacts/weights/`, `artifacts-debug/`, `wandb/`, `hf_runs/` e i pesi;
-  - [requirements.txt](requirements.txt) per l'uso locale su CPU;
-  - [README.md](README.md) spiega come eseguire su Colab e dove trovare pesi e W&B;
-  - [PLAN.md](PLAN.md) raccoglie le decisioni di progetto;
-  - [artifacts/vocab/vocab.json](artifacts/vocab/vocab.json) è versionato.
+### Repository setup — 2026-12-01 (`99e0874`, `9d9cb53`)
+- **What**: the repository structure was created.
+- **How**:
+  - `.gitignore` excludes `data/`, `artifacts/weights/`, `artifacts-debug/`, `wandb/`, `hf_runs/` and the weights;
+  - [requirements.txt](requirements.txt) for local use on CPU;
+  - [README.md](README.md) explains how to run on Colab and where to find the weights and W&B;
+  - [PLAN.md](PLAN.md) collects the project decisions;
+  - [artifacts/vocab/vocab.json](artifacts/vocab/vocab.json) is versioned.
 
-### Sezione 0 — Setup
-- **Cosa**: configurazione centrale e infrastruttura degli artifacts.
-- **Come**:
-  - `CFG`, 3 seed (42, 1337, 2024);
-  - modalità e flag:
-    - `MODE` = `download` (default) / `train`, impostabile con la variabile `A1_MODE`;
-    - `DEBUG_SUBSET`, impostabile con `A1_DEBUG`;
+### Section 0 — Setup
+- **What**: central configuration and artifacts infrastructure.
+- **How**:
+  - `CFG`, 3 seeds (42, 1337, 2024);
+  - modes and flags:
+    - `MODE` = `download` (default) / `train`, settable with the `A1_MODE` variable;
+    - `DEBUG_SUBSET`, settable with `A1_DEBUG`;
     - `FETCH_WEIGHTS`;
   - `seed_everything`;
-  - memory growth della GPU per TF;
-  - W&B: team `ielofrancescogiuseppe-universit-di-bologna`, progetto `Assignment1_NLP`;
-  - Drive: scrittura tramite le API di Google Drive, lettura con gdown;
-  - un run è considerato completato se esiste `preds/<run>/results.json`.
+  - GPU memory growth for TF;
+  - W&B: team `ielofrancescogiuseppe-universit-di-bologna`, project `Assignment1_NLP`;
+  - Drive: writing through the Google Drive API, reading with gdown;
+  - a run is considered complete if `preds/<run>/results.json` exists.
 
-### Task 1–3 — Corpus, cleaning, GloVe
-- **Cosa**: caricamento degli split, pulizia del testo, analisi delle etichette, vocabolario, matrice degli embedding e report OOV.
-- **Come**:
-  - **Pulizia**:
-    - pipeline regex: parentesi PTB, virgolette, clitici, numerazione, spazi;
-    - lemmatizzazione WordNet con POS tagging:
-      - la lemmatizzazione riporta ogni parola al lemma, cioè la forma di dizionario (`terminates` → `terminate`, `was` → `be`), e così riduce il vocabolario;
-      - `WordNetLemmatizer` (NLTK) deve sapere la parte del discorso: senza di essa tratta tutto come un nome (`terminated` resta invariato, `us` diventa `u`);
-      - `nltk.pos_tag` assegna i tag Penn Treebank, che `get_wordnet_key` converte in nome, verbo, aggettivo e avverbio;
-      - si lemmatizzano solo queste 4 categorie: pronomi, modali (`may`, `shall`) e negazioni restano invariati perché portano segnale;
-      - il tagging avviene prima di riattaccare i clitici, perché il tagger è addestrato su token PTB;
-      - errore noto: `cookies` → `cooky`;
-      - si applica solo al testo delle BiLSTM (`text_clean`); i transformer ricevono il testo non lemmatizzato;
-    - nessuna stopword list;
-    - `text_clean` va alle BiLSTM, `text_bert` ai transformer.
-  - **Imbalance**: `pos_weight = sqrt(neg/pos)`, più soglie per categoria tunate sul validation.
-  - **Vocabolario** (9.027 token): token del train ∪ token di val/test che GloVe sa rappresentare. Gli OOV ricevono la media delle parti se sono composti, altrimenti un vettore random sulla scala di GloVe; `<UNK>` è statico.
+### Tasks 1–3 — Corpus, cleaning, GloVe
+- **What**: loading of the splits, text cleaning, label analysis, vocabulary, embedding matrix and OOV report.
+- **How**:
+  - **Cleaning**:
+    - regex pipeline: PTB brackets, quotes, clitics, numbering, whitespace;
+    - WordNet lemmatization with POS tagging:
+      - lemmatization reduces each word to its lemma, i.e. its dictionary form (`terminates` → `terminate`, `was` → `be`), and so reduces the vocabulary;
+      - `WordNetLemmatizer` (NLTK) needs the part of speech: without it, it treats everything as a noun (`terminated` stays unchanged, `us` becomes `u`);
+      - `nltk.pos_tag` assigns Penn Treebank tags, which `get_wordnet_key` maps to noun, verb, adjective and adverb;
+      - only these 4 categories are lemmatized: pronouns, modals (`may`, `shall`) and negations stay unchanged because they carry signal;
+      - tagging happens before the clitics are reattached, because the tagger is trained on PTB tokens;
+      - known error: `cookies` → `cooky`;
+      - it applies only to the BiLSTM text (`text_clean`); the transformers receive the non-lemmatized text;
+    - no stopword list;
+    - `text_clean` goes to the BiLSTMs, `text_bert` to the transformers.
+  - **Imbalance**: `pos_weight = sqrt(neg/pos)`, plus per-category thresholds tuned on validation.
+  - **Vocabulary** (9,027 tokens): training tokens ∪ validation/test tokens that GloVe can embed. OOV tokens get the mean of their parts if they are compounds, otherwise a random vector on the scale of GloVe; `<UNK>` is static.
   - **OOV**:
-    - 1,12% delle occorrenze del train;
-    - `<UNK>` pari a 0,39% delle occorrenze sul validation e 0,57% sul test.
+    - 1.12% of the training occurrences;
+    - `<UNK>` accounts for 0.39% of the occurrences on validation and 0.57% on test.
 
-### Task 4–5 — BiLSTM
-- **Cosa**: modelli baseline e stacked, 3 seed ciascuno.
-- **Cos'è una BiLSTM**:
-  - **LSTM** (*Long Short-Term Memory*, Hochreiter & Schmidhuber 1997): la memoria a breve termine delle RNN, cioè lo stato `h` che cambia a ogni token, resa capace di durare a lungo grazie alla cella `c`. È una rete ricorrente che legge la clausola un token alla volta e aggiorna uno stato nascosto `h`. Ha una cella di memoria `c` e 3 gate (forget, input, output), che evitano il vanishing gradient delle RNN semplici e le permettono di ricordare parole lontane;
-  - **bidirezionale**: due LSTM indipendenti, una che legge in avanti e una all'indietro. I due stati finali si concatenano (128 + 128 = 256), così il vettore della frase contiene il contesto sinistro e quello destro;
-  - **baseline**: `Embedding(9027×100, GloVe, congelato, mask_zero)` → `Bidirectional(LSTM(128))` → `Dense(5)`. Circa 236k parametri allenabili;
-  - **stacked**: `Embedding` → `Bidirectional(LSTM(128, return_sequences=True))` → `Bidirectional(LSTM(128))` → `Dense(5)`. Il primo strato passa al secondo lo stato di ogni token, non solo l'ultimo. Circa 630k parametri allenabili;
-  - **uscita**: 5 logit, uno per categoria, con sigmoide indipendente in inferenza (multi-label);
-  - i layer sono fissati dalla traccia (FAQ); gli iperparametri sono liberi.
-- **Ottimizzatore Adam** (*Adaptive Moment Estimation*):
-  - per ogni peso tiene la media mobile dei gradienti `m` (momentum, β₁ = 0.9) e quella dei gradienti al quadrato `v` (β₂ = 0.999), con bias correction nei primi passi;
-  - aggiornamento: `w ← w − lr · m̂ / (√v̂ + ε)`. Il passo effettivo è diverso per ogni peso: piccolo dove i gradienti sono grandi o instabili, più grande dove sono piccoli o rari;
-  - il `lr` globale resta fisso (1e-3) a meno di uno scheduler. L'ablation ha provato cosine e plateau, senza miglioramenti significativi;
-  - i transformer usano **AdamW** (Adam con weight decay disaccoppiato, 0.01) e uno schedule con warmup lineare del 10% e poi decadimento lineare a 0.
-- **Come**:
-  - Keras 3 con embedding GloVe 100d congelato;
+### Tasks 4–5 — BiLSTM
+- **What**: baseline and stacked models, 3 seeds each.
+- **What a BiLSTM is**:
+  - **LSTM** (*Long Short-Term Memory*, Hochreiter & Schmidhuber 1997): the short-term memory of RNNs, i.e. the state `h` that changes at every token, made able to last long thanks to the cell `c`. It is a recurrent network that reads the clause one token at a time and updates a hidden state `h`. It has a memory cell `c` and 3 gates (forget, input, output), which avoid the vanishing gradient of simple RNNs and let it remember distant words;
+  - **bidirectional**: two independent LSTMs, one reading forwards and one backwards. The two final states are concatenated (128 + 128 = 256), so the sentence vector contains both the left and the right context;
+  - **baseline**: `Embedding(9027×100, GloVe, frozen, mask_zero)` → `Bidirectional(LSTM(128))` → `Dense(5)`. About 236k trainable parameters;
+  - **stacked**: `Embedding` → `Bidirectional(LSTM(128, return_sequences=True))` → `Bidirectional(LSTM(128))` → `Dense(5)`. The first layer passes the state of every token to the second, not only the last one. About 630k trainable parameters;
+  - **output**: 5 logits, one per category, with an independent sigmoid at inference (multi-label);
+  - the layers are fixed by the assignment (FAQ); the hyper-parameters are free.
+- **Adam optimiser** (*Adaptive Moment Estimation*):
+  - for every weight it keeps the moving average of the gradients `m` (momentum, β₁ = 0.9) and of the squared gradients `v` (β₂ = 0.999), with bias correction in the first steps;
+  - update: `w ← w − lr · m̂ / (√v̂ + ε)`. The effective step differs for every weight: small where the gradients are large or unstable, larger where they are small or rare;
+  - the global `lr` stays fixed (1e-3) unless a scheduler is used. The ablation tried cosine and plateau schedules, without significant improvements;
+  - the transformers use **AdamW** (Adam with decoupled weight decay, 0.01) and a schedule with a 10% linear warm-up followed by a linear decay to 0.
+- **How**:
+  - Keras 3 with frozen 100d GloVe embeddings;
   - `h=128`, dropout 0.2, Adam 1e-3, batch 64;
-  - early stopping su val macro-F1 tramite `MacroF1Callback`;
+  - early stopping on the validation macro-F1 through `MacroF1Callback`;
   - `WeightedBCE(pos_weight)`.
-- **Risultati** (macro-F1 con soglie tunate, test): baseline 55.9 ± 1.0, stacked 56.6 ± 3.5. Il migliore sul validation è lo stacked.
+- **Results** (macro-F1 with tuned thresholds, test): baseline 55.9 ± 1.0, stacked 56.6 ± 3.5. The best on validation is the stacked model.
 
 ### Task 6 — LEGAL-BERT
-- **Cosa**: `nlpaueb/legal-bert-base-uncased`, 3 seed.
-- **Come**:
-  - HF `Trainer` con `compute_loss_func=weighted_bce_torch` e `max_length=256`;
-  - learning rate 2e-5, 4 epoche, warmup del 10% seguito da decadimento lineare, fp16;
-  - pesi salvati in fp16 safetensors.
-- **Risultati**: test 70.1 ± 1.7 (soglie tunate), 72.3 ± 1.5 a soglia 0.5.
+- **What**: `nlpaueb/legal-bert-base-uncased`, 3 seeds.
+- **How**:
+  - HF `Trainer` with `compute_loss_func=weighted_bce_torch` and `max_length=256`;
+  - learning rate 2e-5, 4 epochs, 10% warm-up followed by linear decay, fp16;
+  - weights saved as fp16 safetensors.
+- **Results**: test 70.1 ± 1.7 (tuned thresholds), 72.3 ± 1.5 at threshold 0.5.
 
-### Extensions (bonus) — 2026-12-01, 2026-12-03, 2026-12-09 (`0e69425`, `6cb77b8`, riorganizzazione del 09/12)
-Risultati in macro-F1 sul test con soglie tunate; tutti i confronti hanno un commento ("Comments.") nel notebook.
-- **7.1 Strategie di imbalance**:
-  - `no-weighting` 61.6, `full-ratio` 43.6 e `oversampling` 58.8, contro 56.6 del √ratio;
-  - `full-ratio` è significativamente peggiore; il √ratio non dà un vantaggio misurabile sul solo threshold tuning.
-- **7.2 Law2Vec vs GloVe**: 55.8 contro 56.6, differenza non significativa. Law2Vec copre peggio il vocabolario (3.1% dei token del train mancanti contro 1.1%). Il download di Law2Vec riprende da dove si era interrotto e ha il controllo MD5.
-- **7.3 Schedule del learning rate** (BiLSTM stacked), spostato dalla sezione 5 il 09/12:
-  - varianti: constant-clip, plateau-loss, plateau-f1, cosine, plateau-loss-clip, cosine-clip (pazienza 5 contro 3 del riferimento, dichiarato nel notebook);
-  - la migliore sul validation è cosine (60.2 contro 58.3), ma nessuna differenza è significativa: si tiene il learning rate costante.
-- **7.4 bert-base-uncased**: 71.0 contro 70.1 di LEGAL-BERT, differenza non significativa.
-- **7.5 Contesto del documento**: 73.1 ± 0.5. Rispetto a LEGAL-BERT +2.9, con p = 0.053, quindi non significativo; sul validation nessun guadagno.
-- **7.6 Riepilogo** di tutti i modelli: il migliore sul validation è LEGAL-BERT (68.5).
+### Extensions (bonus) — 2026-12-01, 2026-12-03, 2026-12-09 (`0e69425`, `6cb77b8`, `81adc18`, `f2762f7`)
+Test macro-F1 with tuned thresholds; every comparison has a "Comments." cell in the notebook.
+- **7.1 Imbalance strategies**:
+  - `no-weighting` 61.6, `full-ratio` 43.6 and `oversampling` 58.8, against 56.6 for the √ratio weighting;
+  - `full-ratio` is significantly worse; the √ratio weighting brings no measurable gain over threshold tuning alone.
+- **7.2 Law2Vec vs GloVe**: 55.8 against 56.6, not significant. Law2Vec covers the vocabulary worse (3.1% of the training tokens missing against 1.1%). The Law2Vec download resumes where it stopped and has an MD5 check.
+- **7.3 Learning-rate schedule** (stacked BiLSTM), moved from Section 5 on 09/12:
+  - variants: constant-clip, plateau-loss, plateau-f1, cosine, plateau-loss-clip, cosine-clip, all with patience 5;
+  - control `constant-p5` (patience 5 only): +0.9 on validation, unchanged on test (56.6, p = 0.99);
+  - variants against `constant-p5`: between −1.2 and +1.0 on validation, between +0.2 and +1.4 on test, none significant: the constant learning rate is kept.
+- **7.4 bert-base-uncased and roberta-base**: test 71.0 and 71.7 against 70.1 for LEGAL-BERT (validation 67.7 and 66.9 against 68.5), not significant (p = 0.59 and 0.44).
+- **7.5 Document context**: 73.1 ± 0.5. +2.9 over LEGAL-BERT, with p = 0.053, hence not significant; no gain on validation.
+- **7.6 Summary** of all the models: the best on validation is LEGAL-BERT (68.5).
 - **7.7 Paired bootstrap**:
-  - 10.000 ricampionamenti, correzione di Bonferroni su 14 confronti (soglia 0.0036), compresi i 6 dello schedule;
-  - significativi solo LEGAL-BERT vs BiLSTM (+13.5) e stacked vs `full-ratio` (+13.0).
+  - 10,000 resamples, Bonferroni correction over 16 comparisons (threshold 0.0031), including those of the schedule and of RoBERTa;
+  - only LEGAL-BERT vs BiLSTM (+13.5) and stacked vs `full-ratio` (+13.0) are significant.
 
-### Riorganizzazione della sezione 7 — 2026-12-09
-- **Cosa**: la sezione 7 è stata riordinata e completata; nessun run nuovo, nessun risultato cambiato.
-- **Come**:
-  - l'ablation sullo schedule (prima in fondo alla sezione 5) è diventata la 7.3; i suoi run hanno gli stessi nomi, quindi vengono ricaricati da Drive;
-  - la cella isolata con il suo bootstrap è stata eliminata: i 6 confronti sono ora nella tabella della 7.7;
-  - numerazione: bert-base 7.3 → 7.4, contesto 7.4 → 7.5, riepilogo 7.5 → 7.6, bootstrap 7.6 → 7.7;
-  - aggiunte le celle "Comments." sotto i risultati di ogni estensione;
-  - indice del notebook, tabella introduttiva della sezione 7, testo del Task 2b e del Task 4 allineati;
-  - default di `MODE` impostato davvero a `"download"` nel notebook versionato.
-- **Cosa manca**: le celle nuove o modificate (risultati della 7.3, 7.6, 7.7) non hanno output finché il notebook non viene rieseguito.
+### Reorganisation of Section 7 — 2026-12-09 (`81adc18`)
+- **What**: Section 7 was reordered and completed; no new run, no result changed.
+- **How**:
+  - the schedule ablation (previously at the end of Section 5) became 7.3; its runs keep the same names, so they are reloaded from Drive;
+  - the isolated cell with its bootstrap was removed: its 6 comparisons are now in the table of 7.7;
+  - numbering: bert-base 7.3 → 7.4, context 7.4 → 7.5, summary 7.5 → 7.6, bootstrap 7.6 → 7.7;
+  - "Comments." cells added below the results of every extension;
+  - notebook index, introductory table of Section 7, text of Task 2b and Task 4 aligned;
+  - `MODE` default actually set to `"download"` in the versioned notebook.
+- **Outcome**: the outputs of the new or modified cells were generated by the `train` run of 09/12.
 
-### Preparazione di RoBERTa e della variante di controllo — 2026-12-09
-- **Cosa**: codice per coprire il quinto suggerimento dei bonus ("altri modelli HuggingFace") e per togliere il confronto sbilanciato sulla pazienza nella 7.3.
-- **Come**:
-  - 7.4: `roberta-base` aggiunto a `GENERAL_TRANSFORMERS`, accanto a `bert-base-uncased`; testo con la tabella dei tre modelli; confronto dei tokenizer con lo spazio iniziale (come dentro una frase);
-  - 7.3: variante `constant-p5` (learning rate costante, pazienza 5); le differenze della tabella sono calcolate da `constant-p5`;
-  - 7.7: 16 confronti (`constant-p5` vs riferimento, i 6 schedule vs `constant-p5`, LEGAL-BERT vs roberta-base); la soglia di Bonferroni nel testo non è più un numero fisso;
-  - tabella introduttiva della sezione 7 con la colonna del suggerimento della traccia coperto da ogni estensione;
-  - righe di codice oltre i 120 caratteri spezzate (sezioni 2, 3, 5, 6), senza cambiare il comportamento;
-  - README: default `download`, contenuto del notebook, 51 run, avviso sul download di Law2Vec.
-- **Cosa manca**: allenare i 6 run nuovi; poi aggiornare i commenti di 7.3, 7.4, 7.6 e 7.7, che oggi non tengono conto di RoBERTa e del controllo.
+### RoBERTa and the control variant — 2026-12-09 (`f2762f7`)
+- **What**: code to cover the fifth bonus suggestion ("other models from HuggingFace") and to remove the unbalanced patience comparison in 7.3.
+- **How**:
+  - 7.4: `roberta-base` added to `GENERAL_TRANSFORMERS`, next to `bert-base-uncased`; text with a table of the three models; tokenizer comparison with a leading space (as inside a sentence);
+  - 7.3: `constant-p5` variant (constant learning rate, patience 5); the differences in the table are computed from `constant-p5`;
+  - 7.7: 16 comparisons (`constant-p5` vs reference, the 6 schedules vs `constant-p5`, LEGAL-BERT vs roberta-base); the Bonferroni threshold in the text is no longer a fixed number;
+  - introductory table of Section 7 with a column for the assignment suggestion covered by each extension;
+  - code lines longer than 120 characters wrapped (Sections 2, 3, 5, 6), without changing the behaviour;
+  - README: `download` default, notebook contents, 51 runs, note on the Law2Vec download.
+- **Outcome** (09/12, `train` run on Colab): the 6 runs are trained and uploaded to Drive; comments of 7.3, 7.4, 7.6 and 7.7 updated with the new numbers; the temporary `%env` cell was removed from the executed notebook.
 
-### Test "da collega" in `MODE="download"` — 2026-12-03
-- **Cosa**: il notebook gira fino in fondo in modalità download, senza training.
-- **Come**:
-  - runtime Colab nuovo, con il default `MODE="download"` (cambiato lo stesso giorno);
-  - predizioni e vocabolario scaricati da Drive con gdown;
-  - esito riferito dallo studente: "funziona tutto".
-- **Cosa manca**:
-  - gli output di questa esecuzione sono rimasti su Colab: il notebook in locale ha ancora quelli del training;
-  - `artifacts/preds/` in locale è ancora vuota (vedi "Sync delle predizioni in git").
-
----
-
-## Da fare
-
-### ⬜ Training dei 6 run nuovi su Colab
-- **Cosa**: `roberta-base` (3 seed) e `bilstm-stacked-constant-p5` (3 seed); gli altri 45 run vengono ricaricati da Drive.
-- **Come**: runtime T4, cella temporanea in cima `%env A1_MODE=train`, poi *Esegui tutto*. Servono il secret `WANDB_API_KEY` (team W&B) e l'accesso da editor alla cartella Drive. Togliere la cella prima di salvare.
-
-### ⬜ Aggiornare i commenti dopo il training
-- Commenti di 7.3 (effetto della pazienza e degli schedule a parità di pazienza), 7.4 (RoBERTa), 7.6 e 7.7 con i numeri nuovi; PLAN e ROADMAP.
-
-### ⏸ Sync delle predizioni in git (in pausa)
-- **Perché**: `artifacts/preds/` è vuota in locale e non è versionata, quindi chi clona la repo non ha i dati per l'error analysis.
-- **Come**:
-  1. Eseguire la sezione 0 in locale con `A1_MODE=download`: `fetch_artifacts()` scarica `preds/` da Drive.
-  2. Fare commit di `artifacts/preds/`.
-
-### ⬜ Esecuzione finale del notebook
-- Rieseguire tutto il notebook su Colab in `MODE="download"` (il default): rigenera gli output, comprese le celle della sezione 7 che oggi ne sono prive.
-- Sostituire il notebook locale con quello eseguito: File → Download .ipynb, poi commit.
-
-### 👤 Task 7 — Error analysis (AI vietata)
-- **Materiale disponibile**:
-  - `artifacts/preds/<run>/probs.npz` e `results.json` (soglie, metriche, history);
-  - tabelle dei Task 5 e 6;
-  - learning curve su W&B.
-- **Contenuto previsto**:
-  - matrici di confusione per categoria e curve PR;
-  - clausole classificate male;
-  - effetto degli OOV;
-  - confusione tra `CR` e `TER`;
-  - casi multi-label;
-  - perché `no-weighting` va meglio sul test.
-
-### 👤 Task 8 — Report PDF (AI vietata)
-- **Template**: `nlp-course-material/2024-2025/report_LaTeX_template.zip`, da mettere in `report/`.
-- **Vincoli**: al massimo 2 pagine, con il link alla cartella Drive dei pesi.
+### "Colleague" test in `MODE="download"` — 2026-12-03
+- **What**: the notebook runs to the end in download mode, without training.
+- **How**:
+  - new Colab runtime, with the `MODE="download"` default (changed the same day);
+  - predictions and vocabulary downloaded from Drive with gdown;
+  - outcome reported by the student: "everything works".
+- **What is missing**:
+  - the outputs of that run stayed on Colab: the versioned notebook has the outputs of the `train` run of 09/12;
+  - `artifacts/preds/` is still empty locally (see "Sync of the predictions into git").
 
 ---
 
-## Registro delle modifiche
+## To do
 
-| Data | Commit | Modifica |
+### ⏸ Sync of the predictions into git (on hold)
+- **Why**: `artifacts/preds/` is empty locally and not versioned, so whoever clones the repository does not have the data for the error analysis.
+- **How**:
+  1. Run Section 0 locally with `A1_MODE=download`: `fetch_artifacts()` downloads `preds/` from Drive.
+  2. Commit `artifacts/preds/`.
+
+### ⬜ Optional: re-run in download mode
+- The versioned notebook is fully executed, but with the outputs of the `train` run: training logs in the cells of 7.3 and 7.4 and login messages from W&B and Drive.
+- For cleaner outputs: *Run all* on Colab in `MODE="download"` (the default), then File → Download .ipynb and commit.
+- Note: if `gdown` fails with "Cannot retrieve the public link of the file", change runtime (*Disconnect and delete runtime*) and retry.
+
+### 👤 Task 7 — Error analysis (AI not allowed)
+- **Available material**:
+  - `artifacts/preds/<run>/probs.npz` and `results.json` (thresholds, metrics, history);
+  - tables of Tasks 5 and 6;
+  - learning curves on W&B.
+- **Planned content**:
+  - per-category confusion matrices and PR curves;
+  - misclassified clauses;
+  - effect of the OOV words;
+  - confusion between `CR` and `TER`;
+  - multi-label cases;
+  - why `no-weighting` does better on test;
+  - robustness of the thresholds tuned on validation.
+
+### 👤 Task 8 — PDF report (AI not allowed)
+- **Template**: `nlp-course-material/2024-2025/report_LaTeX_template.zip`, to be placed in `report/`.
+- **Constraints**: at most 2 pages, with the link to the Drive folder of the weights.
+
+---
+
+## Change log
+
+| Date | Commit | Change |
 |---|---|---|
-| 2026-12-01 | `99e0874` | Primo commit: traccia del professore |
-| 2026-12-01 | `9d9cb53` | Notebook della soluzione, PLAN, README, vocabolario |
-| 2026-12-01 | `2c1e5c9` | Notebook eseguito (Task 1–6) |
-| 2026-12-01 | `0e69425` | Sezione Extensions 7.1–7.6, aggiornamento del PLAN |
-| 2026-12-03 | `6cb77b8` | Ablation sullo schedule del learning rate, bootstrap, download di Law2Vec che riprende |
-| 2026-12-03 | — | Creato ROADMAP.md |
-| 2026-12-03 | — | Default di `MODE` da `"train"` a `"download"` nella cella di configurazione |
-| 2026-12-03 | — | ROADMAP: spiegazione della lemmatizzazione WordNet con POS tagging |
-| 2026-12-03 | — | ROADMAP: spiegazione delle BiLSTM (LSTM, bidirezionale, architetture baseline e stacked) |
-| 2026-12-03 | — | ROADMAP: significato della sigla LSTM |
-| 2026-12-03 | — | ROADMAP: funzionamento di Adam e AdamW, learning rate adattivo rispetto agli scheduler |
-| 2026-12-03 | — | Test in `MODE="download"` su Colab superato (riferito dallo studente) |
-| 2026-12-09 | — | Sezione 7 riorganizzata: schedule del LR in 7.3, bootstrap unico in 7.7 (14 confronti), commenti a tutte le estensioni |
-| 2026-12-09 | — | Default di `MODE` a `"download"` nel notebook versionato; PLAN.md allineato |
-| 2026-12-09 | — | RoBERTa (7.4) e variante di controllo `constant-p5` (7.3) aggiunti al codice, 16 confronti nel bootstrap; colonna dei suggerimenti nella 7.0 |
-| 2026-12-09 | — | README aggiornato (default `download`, contenuto, Law2Vec); righe di codice lunghe spezzate |
+| 2026-12-01 | `99e0874` | First commit: assignment text |
+| 2026-12-01 | `9d9cb53` | Solution notebook, PLAN, README, vocabulary |
+| 2026-12-01 | `2c1e5c9` | Executed notebook (Tasks 1–6) |
+| 2026-12-01 | `0e69425` | Extensions section 7.1–7.6, PLAN update |
+| 2026-12-03 | `6cb77b8` | Learning-rate schedule ablation, bootstrap, resumable Law2Vec download |
+| 2026-12-03 | `a558cbc` | ROADMAP.md created |
+| 2026-12-03 | — | `MODE` default from `"train"` to `"download"` in the configuration cell (on Colab only; versioned in `81adc18`) |
+| 2026-12-03 | `a558cbc` | ROADMAP: explanation of WordNet lemmatization with POS tagging |
+| 2026-12-03 | `a558cbc` | ROADMAP: explanation of BiLSTMs (LSTM, bidirectional, baseline and stacked architectures) |
+| 2026-12-03 | `a558cbc` | ROADMAP: meaning of the acronym LSTM |
+| 2026-12-03 | `a558cbc` | ROADMAP: how Adam and AdamW work, adaptive learning rate vs schedulers |
+| 2026-12-03 | — | `MODE="download"` test on Colab passed (reported by the student) |
+| 2026-12-09 | `81adc18` | Section 7 reorganised: LR schedule in 7.3, single bootstrap table in 7.7 (14 comparisons), comments on every extension |
+| 2026-12-09 | `81adc18` | `MODE` default set to `"download"` in the versioned notebook; PLAN.md aligned |
+| 2026-12-09 | `f2762f7` | RoBERTa (7.4) and control variant `constant-p5` (7.3) added to the code, 16 comparisons in the bootstrap; suggestion column in 7.0 |
+| 2026-12-09 | `f2762f7` | README updated (`download` default, contents, Law2Vec); long code lines wrapped |
+| 2026-12-09 | — | `train` run on Colab: `roberta-base` and `bilstm-stacked-constant-p5` trained (6 runs); Drive download succeeded after a runtime change |
+| 2026-12-09 | — | Comments of 7.3, 7.4, 7.6 and 7.7 updated; executed notebook saved without the temporary `%env` cell |
+| 2026-12-09 | — | README translated into English (same content, plus the note on the "Cannot retrieve the public link" error) |
+| 2026-12-09 | — | PLAN.md and ROADMAP.md translated into English |
