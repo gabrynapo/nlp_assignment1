@@ -7,7 +7,7 @@ Questo file è il registro dell'avanzamento e va aggiornato **a ogni modifica** 
 
 Il piano di progetto (decisioni e motivazioni) è in [PLAN.md](PLAN.md); questo file tiene solo lo stato.
 
-Legenda: ✅ fatto · 🔄 in corso · ⬜ da fare · 👤 a carico dello studente (AI vietata)
+Legenda: ✅ fatto · 🔄 in corso · ⬜ da fare · ⏸ in pausa · 👤 a carico dello studente (AI vietata)
 
 ---
 
@@ -23,8 +23,9 @@ Legenda: ✅ fatto · 🔄 in corso · ⬜ da fare · 👤 a carico dello studen
 | 5 | Training e valutazione su 3 seed | 0.5 | ✅ |
 | 6 | LEGAL-BERT (HF Trainer) | 0.5 | ✅ |
 | Bonus | 7.1–7.7 Extensions (schedule del learning rate in 7.3), con commenti | bonus | ✅ |
+| Bonus | RoBERTa (7.4) e variante di controllo `constant-p5` (7.3): codice pronto, 6 run da allenare, poi commenti | bonus | 🔄 |
 | — | Esecuzione finale in `MODE="download"` e salvataggio degli output | — | ⬜ |
-| — | Sync delle predizioni in git | — | ⬜ |
+| — | Sync delle predizioni in git | — | ⏸ |
 | — | Test in `MODE="download"` su un runtime nuovo | — | ✅ |
 | 7 | Error analysis | 1.0 | 👤 ⬜ |
 | 8 | Report PDF (max 2 pagine) | 1.0 | 👤 ⬜ |
@@ -133,6 +134,17 @@ Risultati in macro-F1 sul test con soglie tunate; tutti i confronti hanno un com
   - default di `MODE` impostato davvero a `"download"` nel notebook versionato.
 - **Cosa manca**: le celle nuove o modificate (risultati della 7.3, 7.6, 7.7) non hanno output finché il notebook non viene rieseguito.
 
+### Preparazione di RoBERTa e della variante di controllo — 2026-12-09
+- **Cosa**: codice per coprire il quinto suggerimento dei bonus ("altri modelli HuggingFace") e per togliere il confronto sbilanciato sulla pazienza nella 7.3.
+- **Come**:
+  - 7.4: `roberta-base` aggiunto a `GENERAL_TRANSFORMERS`, accanto a `bert-base-uncased`; testo con la tabella dei tre modelli; confronto dei tokenizer con lo spazio iniziale (come dentro una frase);
+  - 7.3: variante `constant-p5` (learning rate costante, pazienza 5); le differenze della tabella sono calcolate da `constant-p5`;
+  - 7.7: 16 confronti (`constant-p5` vs riferimento, i 6 schedule vs `constant-p5`, LEGAL-BERT vs roberta-base); la soglia di Bonferroni nel testo non è più un numero fisso;
+  - tabella introduttiva della sezione 7 con la colonna del suggerimento della traccia coperto da ogni estensione;
+  - righe di codice oltre i 120 caratteri spezzate (sezioni 2, 3, 5, 6), senza cambiare il comportamento;
+  - README: default `download`, contenuto del notebook, 51 run, avviso sul download di Law2Vec.
+- **Cosa manca**: allenare i 6 run nuovi; poi aggiornare i commenti di 7.3, 7.4, 7.6 e 7.7, che oggi non tengono conto di RoBERTa e del controllo.
+
 ### Test "da collega" in `MODE="download"` — 2026-12-03
 - **Cosa**: il notebook gira fino in fondo in modalità download, senza training.
 - **Come**:
@@ -147,7 +159,14 @@ Risultati in macro-F1 sul test con soglie tunate; tutti i confronti hanno un com
 
 ## Da fare
 
-### ⬜ Sync delle predizioni in git
+### ⬜ Training dei 6 run nuovi su Colab
+- **Cosa**: `roberta-base` (3 seed) e `bilstm-stacked-constant-p5` (3 seed); gli altri 45 run vengono ricaricati da Drive.
+- **Come**: runtime T4, cella temporanea in cima `%env A1_MODE=train`, poi *Esegui tutto*. Servono il secret `WANDB_API_KEY` (team W&B) e l'accesso da editor alla cartella Drive. Togliere la cella prima di salvare.
+
+### ⬜ Aggiornare i commenti dopo il training
+- Commenti di 7.3 (effetto della pazienza e degli schedule a parità di pazienza), 7.4 (RoBERTa), 7.6 e 7.7 con i numeri nuovi; PLAN e ROADMAP.
+
+### ⏸ Sync delle predizioni in git (in pausa)
 - **Perché**: `artifacts/preds/` è vuota in locale e non è versionata, quindi chi clona la repo non ha i dati per l'error analysis.
 - **Come**:
   1. Eseguire la sezione 0 in locale con `A1_MODE=download`: `fetch_artifacts()` scarica `preds/` da Drive.
@@ -194,3 +213,5 @@ Risultati in macro-F1 sul test con soglie tunate; tutti i confronti hanno un com
 | 2026-12-03 | — | Test in `MODE="download"` su Colab superato (riferito dallo studente) |
 | 2026-12-09 | — | Sezione 7 riorganizzata: schedule del LR in 7.3, bootstrap unico in 7.7 (14 confronti), commenti a tutte le estensioni |
 | 2026-12-09 | — | Default di `MODE` a `"download"` nel notebook versionato; PLAN.md allineato |
+| 2026-12-09 | — | RoBERTa (7.4) e variante di controllo `constant-p5` (7.3) aggiunti al codice, 16 confronti nel bootstrap; colonna dei suggerimenti nella 7.0 |
+| 2026-12-09 | — | README aggiornato (default `download`, contenuto, Law2Vec); righe di codice lunghe spezzate |

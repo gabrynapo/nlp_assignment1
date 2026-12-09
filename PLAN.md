@@ -236,18 +236,19 @@ Ogni estensione cambia un solo fattore e riusa `run_lstm` / `run_transformer`, c
 3. **7.3 Schedule del learning rate** (`bilstm-stacked-<variante>`), sul miglior BiLSTM:
    - varianti: `constant-clip`, `plateau-loss`, `plateau-f1`, `cosine`, `plateau-loss-clip`, `cosine-clip` (ReduceLROnPlateau ×0.5 con pazienza 2 e minimo 1e-5, CosineDecay da 1e-3 a 1e-5 in 20 epoche, `clipnorm = 1.0`);
    - parametri `lr_schedule` e `clipnorm` di `LSTMHyperparams`, gestiti da `run_lstm`;
-   - le varianti usano pazienza 5 invece di 3, quindi cambiano anche l'early stopping: il notebook lo dichiara e tiene il learning rate costante, perché nessuna variante è significativamente migliore.
-4. **7.4 bert-base-uncased** (`bert-base`): stesso `run_transformer`, stessi iperparametri. Delta per categoria rispetto a LEGAL-BERT e confronto dei tokenizer (subword per parola, split di termini legali).
+   - le varianti usano pazienza 5 invece di 3. La variante di controllo `constant-p5` (learning rate costante, pazienza 5) separa i due effetti: `constant-p5` contro il riferimento misura la pazienza, ogni schedule contro `constant-p5` misura lo schedule;
+   - si tiene il learning rate costante se nessuna variante è significativamente migliore.
+4. **7.4 bert-base-uncased e roberta-base** (`bert-base`, `roberta-base`): stesso `run_transformer`, stessi iperparametri. bert-base cambia solo i dati di pre-training; RoBERTa è un generalista più forte (più dati, niente next-sentence prediction, BPE case-sensitive). Delta per categoria rispetto a LEGAL-BERT e confronto dei tokenizer (subword per parola, split di termini legali). Copre i suggerimenti "transformer generalista" e "altri modelli HuggingFace".
 5. **7.5 Contesto del documento** (`legal-bert-context`):
    - input `[CLS] clausola [SEP] fine della precedente [SEP] inizio della successiva [SEP]`, vicini solo dallo stesso `document_ID` (il notebook verifica che ogni documento sia un blocco contiguo di righe);
    - 48 parole per vicino, contesto tagliato a 128 token (`CFG.max_context_bert`);
    - la clausola è codificata esattamente come nella sezione 6: il contesto è tokenizzato a parte e aggiunto come secondo segmento. `truncation="only_second"` non si usa perché va in errore sulle clausole che da sole superano 256 token.
 6. **7.6 Riepilogo** di tutti i modelli e scelta del migliore sulla val macro-F1.
-7. **7.7 Paired bootstrap** sul test (10.000 ricampionamenti, macro-F1 mediata sui 3 seed, IC 95% e p-value a due code, correzione di Bonferroni) per 14 confronti: stacked vs baseline, le 3 strategie di imbalance, Law2Vec vs GloVe, le 6 varianti di schedule, LEGAL-BERT vs miglior BiLSTM, LEGAL-BERT vs bert-base, contesto vs senza contesto.
+7. **7.7 Paired bootstrap** sul test (10.000 ricampionamenti, macro-F1 mediata sui 3 seed, IC 95% e p-value a due code, correzione di Bonferroni) per 16 confronti: stacked vs baseline, le 3 strategie di imbalance, Law2Vec vs GloVe, `constant-p5` vs riferimento, le 6 varianti di schedule vs `constant-p5`, LEGAL-BERT vs miglior BiLSTM, LEGAL-BERT vs bert-base, LEGAL-BERT vs roberta-base, contesto vs senza contesto.
 
 Budget stimato su Colab (T4) per i run nuovi:
-- 30 run LSTM (imbalance, Law2Vec e schedule): pochi minuti ciascuno, l'oversampling un po' di più;
-- 3 run bert-base: come LEGAL-BERT;
+- 33 run LSTM (imbalance, Law2Vec e schedule con il controllo): pochi minuti ciascuno, l'oversampling un po' di più;
+- 6 run bert-base e roberta-base: come LEGAL-BERT;
 - 3 run con contesto: circa 2–3 volte LEGAL-BERT, perché le sequenze sono più lunghe.
 
 Se Colab si disconnette si riparte dai run che mancano.

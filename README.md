@@ -18,7 +18,7 @@ Il piano di lavoro completo è in [PLAN.md](PLAN.md). Lo stato di avanzamento (c
 ## Eseguire su Google Colab
 
 1. Apri `Assignment1_solution.ipynb` in Colab e seleziona un runtime con **GPU T4**.
-2. Nella cella di configurazione scegli la modalità:
+2. Scegli la modalità. Il default è `download`; per allenare, aggiungi in cima al notebook una cella temporanea `%env A1_MODE=train` (o modifica `MODE` nella cella di configurazione) e toglila prima di salvare:
    - `MODE = "download"`: scarica con gdown le predizioni salvate e riproduce tutte le tabelle **senza allenare niente**. È la modalità da usare per i colleghi. Con `FETCH_WEIGHTS = True` scarica anche i pesi dei modelli.
    - `MODE = "train"`: allena **solo i run che non esistono ancora** e carica ogni run nella cartella Drive condivisa appena finisce. Se Colab si disconnette, basta rilanciare il notebook.
 3. Solo in modalità `train` servono:
@@ -26,6 +26,23 @@ Il piano di lavoro completo è in [PLAN.md](PLAN.md). Lo stato di avanzamento (c
    - un account Google **editor** della cartella Drive condivisa. All'avvio il notebook chiede una volta l'autorizzazione e scrive direttamente nella cartella del link: niente mount e niente scorciatoie.
 
 Se gdown fallisce con *"Too many users have viewed or downloaded this file recently"*, Google Drive ha raggiunto il limite di download: si riprova dopo qualche ora.
+
+La sezione 7.2 scarica Law2Vec (186 MB) da archive.org, anche in modalità `download`: è la parte più lenta dell'esecuzione. archive.org è spesso lento o risponde con errori; il download riprende da dove si era interrotto (fino a 8 tentativi) e il file resta in `data/`, quindi sulla stessa macchina si scarica una volta sola.
+
+Tempi indicativi su T4 in modalità `train`: pochi minuti per un run BiLSTM, circa 10 minuti per un run transformer, 2–3 volte tanto con il contesto del documento.
+
+## Contenuto del notebook
+
+| Sezione | Contenuto |
+|---|---|
+| 0 | Setup: configurazione, modalità, W&B, Drive |
+| 1–3 | Corpus, cleaning, analisi delle etichette, GloVe e OOV |
+| 4–5 | BiLSTM baseline e stacked, training e valutazione su 3 seed |
+| 6 | LEGAL-BERT con HuggingFace `Trainer` |
+| 7 | Estensioni (bonus): 7.1 strategie di imbalance, 7.2 Law2Vec, 7.3 schedule del learning rate, 7.4 `bert-base-uncased` e `roberta-base`, 7.5 contesto del documento, 7.6 riepilogo, 7.7 test di significatività |
+| 8 | Error analysis |
+
+In tutto sono 17 esperimenti × 3 seed = 51 run, ciascuno salvato in `artifacts/preds/<run>/` (e su Drive con i pesi).
 
 ## Artifacts: Drive e git
 
