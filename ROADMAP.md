@@ -167,18 +167,26 @@ Test macro-F1 with tuned thresholds; every comparison has a "Comments." cell in 
 - Note: if `gdown` fails with "Cannot retrieve the public link of the file", change runtime (*Disconnect and delete runtime*) and retry.
 
 ### 👤 Task 7 — Error analysis (AI not allowed)
-- **Available material**:
-  - `artifacts/preds/<run>/probs.npz` and `results.json` (thresholds, metrics, history), downloaded from Drive by Section 0 (on Colab, or locally in `download` mode);
-  - tables of Tasks 5 and 6;
-  - learning curves on W&B.
-- **Planned content**:
-  - per-category confusion matrices and PR curves;
-  - misclassified clauses;
-  - effect of the OOV words;
-  - confusion between `CR` and `TER`;
-  - multi-label cases;
-  - why `no-weighting` does better on test;
-  - robustness of the thresholds tuned on validation.
+* **Available material**:
+  * `artifacts/preds/<run>/probs.npz` and `results.json` (thresholds, metrics, history), downloaded from Drive by Section 0 (on Colab, or locally in `download` mode);
+  * tables of Tasks 5, 6 and 7 (including significance tests);
+  * learning curves on W&B.
+
+* **Planned content** (evaluated on the test set; mean over 3 seeds for aggregate metrics, cross-seed agreement for systematic errors):
+  1. **Quantitative overview**:
+     * per-category confusion matrices and Precision-Recall curves (with AP/PR-AUC) for `legal-bert` vs `bilstm-stacked`.
+  2. **Threshold stability and calibration**:
+     * robustness of the thresholds tuned on validation (validation vs test F1-vs-threshold curves, explaining the drop of `legal-bert` from 72.3% to 70.1%);
+     * why `no-weighting` outperforms `bilstm-stacked` on test (probability distributions/calibration, PR-AUC, precision–recall trade-off).
+  3. **Error structure**:
+     * confusion between `CR` and `TER` (and `CH`–`TER` cross-errors);
+     * multi-label cases (exact vs partial match on the 12 test clauses with 2+ labels);
+     * per-document error distribution across the 10 test contracts (`document_ID`);
+     * effect of OOV (`<UNK>` and random-init) words on `bilstm-stacked`.
+  4. **Qualitative clause inspection**:
+     * systematic false positives and false negatives of `legal-bert` (high-confidence errors shared across all 3 seeds, grouped by recurring patterns);
+     * where `legal-bert` beats `bilstm-stacked` (clauses recovered by the transformer);
+     * effect of neighbouring context (`legal-bert-context` vs `legal-bert`: resolved references vs context contagion).
 
 ### 👤 Task 8 — PDF report (AI not allowed)
 - **Template**: `nlp-course-material/2024-2025/report_LaTeX_template.zip`, to be placed in `report/`.
